@@ -45,6 +45,11 @@ pub const GOOGLE_ATTESTATION_STATUS_CACHE_PATH: &str =
 const GOOGLE_ATTESTATION_STATUS_URL: &str = "https://android.googleapis.com/attestation/status";
 const GOOGLE_ATTESTATION_STATUS_HOST: &str = "android.googleapis.com";
 const GOOGLE_ATTESTATION_STATUS_PATH: &str = "/attestation/status";
+const KEYBOX_REPO_HOST: &str = "keybox.kowx712.cc";
+const KEYBOX_REPO_PATH_PREFIX: &str = "/api/";
+const KEYBOX_REPO_TIMEOUT: Duration = Duration::from_secs(25);
+const KEYBOX_REPO_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+const KEYBOX_REPO_MAX_REDIRECTS: usize = 3;
 const MAX_ATTESTATION_STATUS_BYTES: usize = 512 * 1024;
 const ATTESTATION_STATUS_TIMEOUT: Duration = Duration::from_secs(15);
 const ATTESTATION_STATUS_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -1210,6 +1215,45 @@ fn validate_google_attestation_status_cache_target(path: &Path) -> Result<()> {
     Ok(())
 }
 
+pub fn download_keybox_url(url: &str) -> Result<String> {
+    let uri: Uri = url.parse().context("keybox repository URL is invalid")?;
+    let xml = webui_http::download_https_utf8(
+        uri,
+        &DownloadPolicy {
+            resource: "keybox repository download",
+            redirect_allowlist: "the keybox repository",
+            max_bytes: MAX_KEYBOX_XML_BYTES,
+            max_size_label: "64 KiB",
+            max_redirects: KEYBOX_REPO_MAX_REDIRECTS,
+            timeout: KEYBOX_REPO_TIMEOUT,
+            connect_timeout: KEYBOX_REPO_CONNECT_TIMEOUT,
+        },
+        is_allowed_keybox_repo_uri,
+    )?;
+    validate_keybox_xml(xml.as_bytes())?;
+    Ok(xml)
+}
+
+fn is_allowed_keybox_repo_uri(uri: &Uri) -> bool {
+    if uri.scheme_str() != Some("https") || !uri.path().starts_with(KEYBOX_REPO_PATH_PREFIX) {
+        return false;
+    }
+    let Some(authority) = uri.authority() else {
+        return false;
+    };
+    let authority = authority.as_str();
+    if authority.contains('@') {
+        return false;
+    }
+    let host = match authority.strip_suffix(":443") {
+        Some(host) if !host.contains(':') => host,
+        Some(_) => return false,
+        None if authority.contains(':') => return false,
+        None => authority,
+    };
+    host.eq_ignore_ascii_case(KEYBOX_REPO_HOST)
+}
+
 fn is_allowed_attestation_status_uri(uri: &Uri) -> bool {
     if uri.scheme_str() != Some("https")
         || uri.query().is_some()
@@ -1795,6 +1839,26 @@ mod tests {
             "https://android.googleapis.com:444/attestation/status",
         ] {
             assert!(!is_allowed_attestation_status_uri(&denied.parse().unwrap()));
+        }
+    }
+
+    #[test]
+    fn keybox_repo_allowlist_accepts_only_the_repository_api() {
+        for allowed in [
+            "https://keybox.kowx712.cc/api/keyboxes",
+            "https://keybox.kowx712.cc:443/api/keyboxes/1/download?token=abc",
+        ] {
+            assert!(is_allowed_keybox_repo_uri(&allowed.parse().unwrap()), "{allowed}");
+        }
+        for denied in [
+            "http://keybox.kowx712.cc/api/keyboxes",
+            "https://keybox.kowx712.cc:444/api/keyboxes",
+            "https://keybox.kowx712.cc/",
+            "https://keybox.kowx712.cc/not-api/keyboxes",
+            "https://keybox.kowx712.cc.evil.example/api/keyboxes",
+            "https://user@keybox.kowx712.cc/api/keyboxes",
+        ] {
+            assert!(!is_allowed_keybox_repo_uri(&denied.parse().unwrap()), "{denied}");
         }
     }
 

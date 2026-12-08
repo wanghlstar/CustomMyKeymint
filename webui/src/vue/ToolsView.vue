@@ -10,7 +10,7 @@ import {
   MiuixSmallTitle,
   MiuixTopAppBar,
 } from 'miuix-vue'
-import { BankCards, Close, Edit, Lock, Replace, Reset, Update } from 'miuix-vue/icons'
+import { BankCards, Close, Download, Edit, Lock, Replace, Reset, Update } from 'miuix-vue/icons'
 import type { Cli } from '../cli'
 import MiuixBottomSheet from './StableBottomSheet.vue'
 import { i18n } from '../i18n'
@@ -18,6 +18,7 @@ import { isSecurityPatchDate } from '../security_patch'
 
 export type ToolEvent =
   | 'installKeybox'
+  | 'keyboxRepo'
   | 'syncSecurityPatch'
   | 'restoreSecurityPatch'
   | 'customSecurityPatch'
@@ -57,6 +58,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   installKeybox: []
+  keyboxRepo: []
   syncSecurityPatch: []
   restoreSecurityPatch: []
   applySecurityPatch: [date: string]
@@ -72,6 +74,7 @@ const emit = defineEmits<{
 function runTool(event: ToolEvent): void {
   switch (event) {
     case 'installKeybox': emit('installKeybox'); break
+    case 'keyboxRepo': emit('keyboxRepo'); break
     case 'syncSecurityPatch': emit('syncSecurityPatch'); break
     case 'restoreSecurityPatch': emit('restoreSecurityPatch'); break
     case 'spoofPif': emit('spoofPif'); break
@@ -156,6 +159,13 @@ const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
         icon: Replace,
         title: tr('menu_replace_keybox', 'Change Keybox'),
         summary: tr('tools_keybox_desc', 'Choose a Keybox.xml file and install it for CustomMyKeymint.'),
+      },
+      {
+        key: 'keybox-repo',
+        event: 'keyboxRepo',
+        icon: Download,
+        title: tr('tools_keybox_repo', 'Keybox repository'),
+        summary: tr('tools_keybox_repo_desc', 'Browse a public keybox repository and install a selected Keybox.'),
       },
       {
         key: 'rkp',

@@ -507,6 +507,28 @@ function encodeBase64Bytes(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
+function decodeBase64Bytes(value: string): Uint8Array {
+  const normalized = value.replace(/\s+/g, '')
+  if (!normalized || !/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)) {
+    throw new Error('OMK returned an invalid base64 payload')
+  }
+  const binary = atob(normalized)
+  const bytes = new Uint8Array(binary.length)
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)
+  return bytes
+}
+
+function isKeyboxRepoDownloadUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:'
+      && url.hostname === 'keybox.kowx712.cc'
+      && url.pathname.startsWith('/api/')
+  } catch {
+    return false
+  }
+}
+
 function encodeBase64Utf8(value: string): string {
   return encodeBase64Bytes(new TextEncoder().encode(value))
 }
@@ -839,6 +861,25 @@ export class Cli {
     }
     const { keymint } = await this.#getHelperPaths()
     await this.#run(keymint, ['--webui-install-keybox', ...chunks])
+  }
+
+  async downloadKeybox(url: string): Promise<Uint8Array> {
+    if (!isKeyboxRepoDownloadUrl(url)) {
+      throw new Error('The selected Keybox URL is not from the supported repository')
+    }
+    const { keymint } = await this.#getHelperPaths()
+    const maxOutput = Math.ceil(MAX_KEYBOX_XML_BYTES / 3) * 4 + 128
+    const output = await this.#run(
+      keymint,
+      ['--webui-download-keybox-url', url],
+      maxOutput,
+      30_000,
+    )
+    const contents = decodeBase64Bytes(output)
+    if (contents.byteLength > MAX_KEYBOX_XML_BYTES) {
+      throw new Error(`keybox.xml exceeds the ${MAX_KEYBOX_XML_BYTES} byte limit`)
+    }
+    return contents
   }
 
   async exportLogs(): Promise<string> {

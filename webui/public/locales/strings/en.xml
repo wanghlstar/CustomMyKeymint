@@ -193,6 +193,17 @@
     <string name="tools_title">Tools</string>
     <string name="tools_key_management">Key management</string>
     <string name="tools_keybox_desc">Select an XML file to replace the current Keybox</string>
+    <string name="tools_keybox_repo">Keybox repository</string>
+    <string name="tools_keybox_repo_desc">Browse a public keybox repository and install a selected Keybox</string>
+    <string name="keybox_repo_title">Keybox repository</string>
+    <string name="keybox_repo_loading">Loading repository…</string>
+    <string name="keybox_repo_downloading">Downloading selected Keybox…</string>
+    <string name="keybox_repo_handshake_timeout">The keybox repository did not respond. Check your network and try again.</string>
+    <string name="keybox_repo_invalid_url">The repository returned an unexpected download URL.</string>
+    <string name="keybox_repo_install_title">Install selected Keybox?</string>
+    <string name="keybox_repo_install_summary">This replaces the current Keybox and may sign out apps that use its keys.</string>
+    <string name="keybox_repo_install">Install</string>
+    <string name="keybox_repo_hint">Keyboxes are supplied by a third-party repository. Check the certificate status and expiry before installing.</string>
     <string name="tools_adb_disabler">ADB Disabler</string>
     <string name="prompt_adb_disabler_applied">ADB Disabler settings applied. Some changes take effect after reboot.</string>
     <string name="prompt_adb_disabler_disabled">ADB Disabler disabled. Existing changes remain until the device state is changed.</string>

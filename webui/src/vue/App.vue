@@ -27,6 +27,7 @@ import { i18n } from '../i18n'
 import { fetchLatestSecurityPatch } from '../security_patch'
 import { isDev } from '../utils/dev'
 import HomeView, { type KeyboxStatus, type ModuleStatus, type TeeStatus } from './HomeView.vue'
+import KeyboxRepoDialog from './KeyboxRepoDialog.vue'
 import PifFingerprintDialog from './PifFingerprintDialog.vue'
 import SettingsView from './SettingsView.vue'
 import SoterIdentityDialog from './SoterIdentityDialog.vue'
@@ -89,6 +90,7 @@ const pifOpen = ref(false)
 const soterLocalOpen = ref(false)
 const soterLocalDialog = ref<InstanceType<typeof SoterIdentityDialog> | null>(null)
 const keyboxOpen = ref(false)
+const keyboxRepoOpen = ref(false)
 const selectedKeybox = ref<{ name: string, contents: Uint8Array } | null>(null)
 const keyboxBusy = ref(false)
 const applicationsView = ref<InstanceType<typeof ApplicationsView> | null>(null)
@@ -522,6 +524,10 @@ async function installKeybox(): Promise<void> {
   }
 }
 
+function onKeyboxRepoInstalled(): void {
+  void Promise.all([refreshIdentity(true), refreshDiagnostics()])
+}
+
 async function applyPatchDate(date: string): Promise<void> {
   if (securityPatchBusy.value !== null) return
   securityPatchBusy.value = 'sync'
@@ -721,6 +727,7 @@ function formatRkpCreatedAt(timestamp: number): string {
 function onTool(event: ToolEvent): void {
   switch (event) {
     case 'installKeybox': void chooseKeybox(); break
+    case 'keyboxRepo': keyboxRepoOpen.value = true; break
     case 'syncSecurityPatch': void syncPatch(false); break
     case 'restoreSecurityPatch': void syncPatch(true); break
     case 'spoofPif': pifOpen.value = true; break
@@ -880,6 +887,15 @@ watch(keyboxOpen, open => {
     history.push('keybox', () => { if (!keyboxBusy.value) keyboxOpen.value = false })
   } else if (!open && overlayHistory.delete('keybox')) history.consume('keybox')
 })
+watch(keyboxRepoOpen, open => {
+  if (open && !overlayHistory.has('keybox-repo')) {
+    overlayHistory.add('keybox-repo')
+    history.push('keybox-repo', () => {
+      overlayHistory.delete('keybox-repo')
+      keyboxRepoOpen.value = false
+    })
+  } else if (!open && overlayHistory.delete('keybox-repo')) history.consume('keybox-repo')
+})
 function trackRkpOverlay(): void {
   if (!rkpOpen.value || overlayHistory.has('rkp')) return
   overlayHistory.add('rkp')
@@ -954,6 +970,7 @@ watch(rkpRemoveConfirmOpen, open => {
           @overlay-open="onToolsOverlayOpen"
           @overlay-close="onToolsOverlayClose"
           @install-keybox="onTool('installKeybox')"
+          @keybox-repo="onTool('keyboxRepo')"
           @sync-security-patch="onTool('syncSecurityPatch')"
           @restore-security-patch="onTool('restoreSecurityPatch')"
           @apply-security-patch="applyPatchDate"
@@ -1015,6 +1032,12 @@ watch(rkpRemoveConfirmOpen, open => {
     </Teleport>
 
     <FileBrowserSheet :selector="fileSelector" />
+    <KeyboxRepoDialog
+      v-model="keyboxRepoOpen"
+      :cli="cli"
+      @notify="notify"
+      @installed="onKeyboxRepoInstalled"
+    />
 
     <MiuixDialog
       v-model="keyboxOpen"

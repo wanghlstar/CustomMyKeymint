@@ -564,6 +564,26 @@ fn handle_webui_keybox_command() -> Option<Result<String, String>> {
             }
             Some(webui_keybox_revocation_status())
         }
+        "--webui-download-keybox-url" => {
+            let url = match args.next() {
+                Some(url) => url,
+                None => {
+                    return Some(Err(
+                        "--webui-download-keybox-url requires exactly one URL".to_string()
+                    ))
+                }
+            };
+            if args.next().is_some() {
+                return Some(
+                    Err("--webui-download-keybox-url accepts exactly one URL".to_string()),
+                );
+            }
+            Some(
+                keybox::download_keybox_url(&url)
+                    .map(|xml| BASE64_STANDARD.encode(xml.as_bytes()))
+                    .map_err(|error| format!("{error:#}")),
+            )
+        }
         _ => None,
     }
 }
