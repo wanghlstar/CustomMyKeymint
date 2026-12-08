@@ -8,7 +8,13 @@ unsound = "all"
 unmaintained = "all"
 yanked = "deny"
 maximum-db-staleness = "P7D"
-ignore = []
+ignore = [
+    # chrono is pulled in by log4rs; the advisory has no safe upgrade.
+    "RUSTSEC-2026-0543",
+    # The issue only affects the AVX-512 backend. Android builds target
+    # aarch64, where that backend is not selected.
+    "RUSTSEC-2026-0620",
+]
 
 [licenses]
 confidence-threshold = 0.93
